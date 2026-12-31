@@ -18,19 +18,15 @@
   #run { background: var(--accent); border-color: var(--accent); color: #1a1500; font-weight: 700; }
   textarea { width: 100%; height: 640px; padding: 12px; resize: vertical; white-space: pre; overflow: auto; font: 14px/1.6 ui-monospace, monospace; }
   .side { display: flex; flex-direction: column; gap: 12px; }
-  canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; background: #000; }
-  .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-  .pad button { padding: 0; min-height: 52px; touch-action: none; user-select: none; -webkit-user-select: none; }
   form { display: flex; gap: 8px; }
   form[hidden] { display: none; }
   input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; }
-  pre { margin: 0; padding: 12px; min-height: 96px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { margin: 0; padding: 12px; min-height: 240px; max-height: 640px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   #error { color: #ff8f8f; margin: 0; }
   #error:empty { display: none; }
   @media (max-width: 760px) {
     main { grid-template-columns: minmax(0, 1fr); }
-    .side { order: 1; }
-    textarea { order: 2; height: 360px; }
+    textarea { height: 360px; }
   }
 </style>
 </head>
@@ -50,14 +46,6 @@
   </header>
   <textarea id="code" spellcheck="false" autocapitalize="off" aria-label="코드"></textarea>
   <div class="side">
-    <canvas id="screen" tabindex="0" aria-label="화면"></canvas>
-    <div class="pad" aria-label="조작 버튼">
-      <button data-key="3" aria-label="왼쪽">←</button>
-      <button data-key="1" aria-label="위">↑</button>
-      <button data-key="2" aria-label="아래">↓</button>
-      <button data-key="4" aria-label="오른쪽">→</button>
-      <button data-key="5" aria-label="스페이스">␣</button>
-    </div>
     <form id="ask" hidden>
       <input id="answer" autocomplete="off" aria-label="입력" placeholder="아 예?">
       <button>입력</button>
@@ -67,40 +55,11 @@
   </div>
 </main>
 <script type="module">
-import { run, SCREEN_SIZE } from './src/index.js'
+import { run } from './src/index.js'
 
 const $ = (id) => document.getElementById(id)
-const COLORS = ['#000000', '#ffffff', '#ff4d4d', '#ff9f40', '#ffd93d', '#4cd964', '#4d8dff', '#a66bff', '#ff85c0', '#a0643c']
-const KEYS = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 3, ArrowRight: 4, ' ': 5 }
-
-const canvas = $('screen')
-canvas.width = canvas.height = SCREEN_SIZE
-const ctx = canvas.getContext('2d')
 let stop = null
 let answer = null
-
-// 누르고 있는 키. 짧게 눌렀다 떼도 한 번은 읽히게 tapped에 남긴다
-const held = []
-let tapped = 0
-const press = (k) => { if (!held.includes(k)) held.push(k); tapped = k }
-const release = (k) => { const i = held.indexOf(k); if (i >= 0) held.splice(i, 1) }
-const clearKeys = () => { held.length = 0; tapped = 0 }
-const readKey = () => { const k = tapped || held.at(-1) || 0; tapped = 0; return k }
-
-const typing = () => ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement?.tagName)
-addEventListener('keydown', (e) => {
-  const k = KEYS[e.key]
-  if (!k || !stop || typing()) return
-  e.preventDefault()
-  if (!e.repeat) press(k)
-})
-addEventListener('keyup', (e) => { if (KEYS[e.key]) release(KEYS[e.key]) })
-addEventListener('blur', clearKeys)
-for (const b of document.querySelectorAll('[data-key]')) {
-  const k = Number(b.dataset.key)
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(k) })
-  for (const type of ['pointerup', 'pointercancel']) b.addEventListener(type, () => release(k))
-}
 
 const print = (s) => { $('out').textContent += s; $('out').scrollTop = $('out').scrollHeight }
 const input = () => new Promise((done) => {
@@ -121,13 +80,9 @@ $('run').addEventListener('click', async () => {
   $('run').disabled = true
   $('stop').disabled = false
   $('out').textContent = $('error').textContent = ''
-  ctx.clearRect(0, 0, SCREEN_SIZE, SCREEN_SIZE)
-  clearKeys()
-  canvas.focus({ preventScroll: true })
   try {
     await run($('code').value, {
-      input, output: print, key: readKey, signal: mine.signal,
-      draw: (x, y, c) => { ctx.fillStyle = COLORS[c]; ctx.fillRect(x, y, 1, 1) },
+      input, output: print, signal: mine.signal,
     })
   } catch (e) {
     $('error').textContent = e.message

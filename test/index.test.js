@@ -41,6 +41,14 @@ test('반복문', async () => {
   assert.equal(await body('엄~~~\n요이~\n티~원 엄\n엄 엄.\n아뇨아뇨아뇨 엄, 닌 나가라\n줴줴야'), '321')
 })
 
+test('쥐~랄은 가장 안쪽 반복만 탈출', async () => {
+  assert.equal(await body('엄~~~~~\n요이~\n티~원 엄\n엄 엄.\n아뇨아뇨아뇨 엄, 쥐~랄\n줴줴야\n티~~원 ~~~ㅋ~~~~~~~~~~~'), '54321!')
+  assert.equal(await body('엄~~\n요이 엄\n요이~\n티~원 엄\n쥐랄\n티~원 ~~~~~~~~~\n줴줴야\n엄 엄.\n줴줴야\n티~원 엄'), '210')
+  assert.equal(await body('요이~\n아뇨아뇨아뇨 엄, 아뇨아뇨아뇨 엄엄, 쥐~랄\n줴줴야\n티~원 ~'), '1')
+  await assert.rejects(body('쥐~랄'), /2번째 줄: 쥐~랄은 요이 안에서만/)
+  await assert.rejects(body('요이 엄\n줴줴야\n아뇨아뇨아뇨 엄, 쥐~랄'), /4번째 줄: 쥐~랄은/)
+})
+
 test('표기 변형과 자모 분리(NFD), CRLF', async () => {
   assert.equal(await exec('자 드가자\r\n티원 ~\r\n닌 나가라~'), '1')
   assert.equal(await exec('자 드가자~\n티~원 ~\n닌 나가라'.normalize('NFD')), '1')
@@ -57,17 +65,6 @@ test('에러', async () => {
   await assert.rejects(body('줴줴야'), /2번째 줄: 짝이 되는 요이/)
   await assert.rejects(body('아뇨아뇨아뇨 엄, 줴줴야'), /못 씀/)
   await assert.rejects(body('티~~원 .'), /글자는 없음/)
-})
-
-test('화면, 키, 랜덤, 기다리기', async () => {
-  const log = []
-  await run('자 드가자~\n쥐~랄 엄\n태~원 엄엄, ~~~~\n오이 엄, 엄엄, ~~\n오이 ., ~, ~\n야이 ~~~\n닌 나가라', {
-    key: () => 3, random: () => 0.99, wait: (ms) => log.push(ms), draw: (...a) => log.push(a),
-  })
-  assert.deepEqual(log, [[3, 3, 2], 30])
-  await assert.rejects(body('쥐~랄 엄'), /웹에서만/)
-  await assert.rejects(body('태~원 엄, 엄'), /1 이상/)
-  await assert.rejects(body('오이 엄, 엄, ~~~~~~~~~~'), /색은 없음/)
 })
 
 test('signal로 멈추기', async () => {
